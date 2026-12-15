@@ -33,9 +33,38 @@ No third-party libraries: standard library only (`re`, `collections`, `datetime`
 
 ## Example output
 
-> _Run it yourself and paste the real output and a screenshot here._
+Real output from running it on the sample log (`python3 brute_force_hunter.py samples/sample_auth.log --year 2026 --csv report.csv`):
 
-![output](screenshots/output.png)
+```text
+Parsed 25 SSH login events from samples/sample_auth.log
+
+Top source IPs by failed logins:
+  203.0.113.5        15
+  198.51.100.7       6
+  192.168.1.10       1
+
+[SUCCESS AFTER FAILURES] 203.0.113.5 (T1110): 'admin' logged in at 10:06:00 after 15 failures - possible compromise, investigate now
+[BRUTE FORCE] 203.0.113.5 (T1110.001): 15 failed logins within 10 min (15 total)
+[BRUTE FORCE] 198.51.100.7 (T1110.001): 6 failed logins within 10 min (6 total)
+[PASSWORD SPRAY] 198.51.100.7 (T1110.003): failed logins against 6 usernames: alice, bob, carol, dave, erin, frank
+
+Wrote 4 findings to report.csv
+```
+
+What this shows:
+
+- `203.0.113.5` hammered `root` and `admin`, then got in as `admin`. That's the finding to act on first.
+- `198.51.100.7` tried six different usernames: a spray. At the default threshold of 5 it also counts as a brute force, because its 6 failures land inside 10 minutes. A higher `--threshold` (for example 8) leaves only the spray finding.
+- `192.168.1.10` is a normal user who mistyped once and then logged in. It raises no alert.
+
+The same findings go to `report.csv` with the columns `ip, detection, mitre, detail`.
+
+## Test status
+
+| Tested on | Status |
+|---|---|
+| Synthetic sample log (`samples/sample_auth.log`) | Done: output above |
+| Real `auth.log` from a VM attacked with Hydra | Not yet |
 
 ## Testing on real attacks
 
@@ -65,4 +94,4 @@ _Only attack machines you own._
 **How does this map to Windows?** The same idea uses Event ID 4625 (failed logon) and 4624 (success). That's the detection in my `detection-lab` repo.
 
 ---
-_Built with AI assistance; I ran, tested and documented it myself._
+_Built with AI assistance. The output above is from a real run on the sample log._
